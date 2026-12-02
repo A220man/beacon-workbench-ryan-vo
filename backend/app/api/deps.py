@@ -27,7 +27,7 @@ DatabaseSession = Annotated[AsyncSession, Depends(get_db)]
 async def get_current_user(
     authorization: Annotated[Optional[str], Header()] = None,
 ) -> dict:
-    if not settings.oidc_enabled:
+    if not get_settings().oidc_enabled:
         return {"sub": "dev-user", "roles": ["admin", "operator", "viewer"]}
 
     if not authorization:
