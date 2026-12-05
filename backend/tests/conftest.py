@@ -1,5 +1,6 @@
 import pytest
 from functools import lru_cache
+
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
@@ -7,6 +8,7 @@ from sqlalchemy.pool import StaticPool
 from app.core.config import Settings, get_settings
 from app.core.database import Base, get_session
 from app.main import create_app
+from app.api.deps import get_current_user, get_session as get_db_session
 
 TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
 
@@ -60,15 +62,16 @@ async def client():
     config_module.get_settings = lru_cache()(test_settings)
 
     app = create_app()
-    app.dependency_overrides[get_session] = override_get_session
+    
+    # Override get_current_user to return dev user when OIDC is disabled
+    # This is needed because the module-level import in deps.py doesn't
+    # pick up the settings override automatically
+    app.dependency_overrides[get_current_user] = lambda: {"sub": "dev-user", "roles": ["admin", "operator", "viewer"]}
+    
+    app.dependency_overrides[get_db_session] = override_get_session
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
+    # Cleanup: clear overrides and restore original settings
     app.dependency_overrides.clear()
     config_module.get_settings = original_get_settings
     get_settings.cache_clear()
-
-
-@pytest.fixture
-async def db_session():
-    async with TestAsyncSessionMaker() as session:
-        yield session
