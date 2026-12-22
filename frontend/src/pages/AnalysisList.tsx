@@ -11,6 +11,8 @@ import type {
   AnalysisListResponse,
   UploadProjectRequest,
   GitImportRequest,
+  FindingFilter,
+  FindingCategory,
 } from "@/types/analysis";
 import { FindingSeverity } from "@/types/analysis";
 
@@ -21,6 +23,9 @@ export function AnalysisList() {
   const [total, setTotal] = useState(0);
   const [limit] = useState(20);
   const [offset, setOffset] = useState(0);
+  const [severityFilter, setSeverityFilter] = useState<FindingSeverity | "all">("all");
+  const [categoryFilter, setCategoryFilter] = useState<FindingCategory | "all">("all");
+  const [filePathFilter, setFilePathFilter] = useState("");
 
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showGitModal, setShowGitModal] = useState(false);
@@ -41,7 +46,11 @@ export function AnalysisList() {
     setLoading(true);
     setError(null);
     try {
-      const response: AnalysisListResponse = await listAnalyses(limit, offset);
+      const filter: FindingFilter = {};
+      if (severityFilter !== "all") filter.severity = severityFilter;
+      if (categoryFilter !== "all") filter.category = categoryFilter;
+      if (filePathFilter) filter.file_path = filePathFilter;
+const response: AnalysisListResponse = await listAnalyses(limit, offset, filter);
       setAnalyses(response.analyses);
       setTotal(response.total);
     } catch (err) {

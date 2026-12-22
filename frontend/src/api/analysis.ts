@@ -57,7 +57,8 @@ export async function importFromGit(
 
 export async function listAnalyses(
   limit = 20,
-  offset = 0
+  offset = 0,
+  filter?: FindingFilter
 ): Promise<AnalysisListResponse> {
   return api.get<AnalysisListResponse>(
     `/analysis?limit=${limit}&offset=${offset}`
