@@ -143,6 +143,8 @@ async def import_from_git(
 async def list_analyses(
     current_user=Depends(get_current_user),
     status_filter: Optional[str] = None,
+    category_filter: Optional[str] = None,
+    severity_filter: Optional[str] = None,
     limit: int = 50,
     offset: int = 0,
 ) -> AnalysisListResponse:
@@ -152,6 +154,10 @@ async def list_analyses(
     analyses_list = []
     for analysis_id, report in list(_analyses.items())[offset : offset + limit]:
         if status_filter and report.status.value != status_filter:
+            continue
+        if category_filter and report.findings_by_category.get(category_filter, 0) == 0:
+            continue
+        if severity_filter and report.findings_by_severity.get(severity_filter, 0) == 0:
             continue
         analyses_list.append(
             AnalysisResponse(
