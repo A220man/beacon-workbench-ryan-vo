@@ -67,6 +67,11 @@ const response: AnalysisListResponse = await listAnalyses(limit, offset, filter)
       return;
     }
 
+    if (uploadFile && !uploadFile.name.toLowerCase().endsWith('.zip')) {
+      setUploadError('Please select a .zip file. Only Flutter project zip files are supported.');
+      return;
+    }
+
     setUploading(true);
     setUploadError(null);
     try {
